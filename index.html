@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>番茄钟</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Microsoft YaHei', sans-serif;
+      background: #1A1A2E;
+      color: #FFFFFF;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .titlebar {
+      height: 40px;
+      background: #16213E;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      -webkit-app-region: drag;
+    }
+
+    .titlebar-title {
+      font-size: 14px;
+      color: #A0A0A0;
+    }
+
+    .close-btn {
+      -webkit-app-region: no-drag;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: #A0A0A0;
+      font-size: 20px;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      background: #FF8FAB;
+      color: #FFFFFF;
+    }
+
+    .main-content {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .mode-selector {
+      display: flex;
+      gap: 8px;
+      background: #16213E;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .mode-btn {
+      padding: 8px 16px;
+      border: none;
+      background: transparent;
+      color: #A0A0A0;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .mode-btn:hover {
+      color: #FFFFFF;
+    }
+
+    .mode-btn.active {
+      background: #FF8FAB;
+      color: #FFFFFF;
+    }
+
+    .mode-btn[data-mode="focus"].active {
+      background: #FF8FAB;
+    }
+
+    .mode-btn[data-mode="shortBreak"].active {
+      background: #A8D8B9;
+    }
+
+    .mode-btn[data-mode="longBreak"].active {
+      background: #B8D4F0;
+    }
+
+    .timer-container {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 16px 0;
+    }
+
+    .progress-ring {
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring-bg {
+      fill: none;
+      stroke: #16213E;
+      stroke-width: 8;
+    }
+
+    .progress-ring-progress {
+      fill: none;
+      stroke: url(#progressGradient);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+
+    .timer-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .timer-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 48px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 2px;
+    }
+
+    .timer-mode-label {
+      font-size: 14px;
+      color: #A0A0A0;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #FF8FAB;
+      color: #FFFFFF;
+      min-width: 120px;
+    }
+
+    .btn-primary:hover {
+      background: #FFB6C1;
+      transform: scale(1.02);
+    }
+
+    .btn-secondary {
+      background: #16213E;
+      color: #A0A0A0;
+    }
+
+    .btn-secondary:hover {
+      background: #1E2A4A;
+      color: #FFFFFF;
+    }
+
+    .stats {
+      display: flex;
+      gap: 32px;
+      margin-top: 16px;
+      padding: 16px 24px;
+      background: #16213E;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: #FF8FAB;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #A0A0A0;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="titlebar">
+    <span class="titlebar-title">番茄钟</span>
+    <button class="close-btn" onclick="window.electronAPI.windowControl('close')">×</button>
+  </div>
+
+  <div class="main-content">
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="focus" onclick="window.electronAPI.modeSelect('focus')">专注 25min</button>
+      <button class="mode-btn" data-mode="shortBreak" onclick="window.electronAPI.modeSelect('shortBreak')">短休息 5min</button>
+      <button class="mode-btn" data-mode="longBreak" onclick="window.electronAPI.modeSelect('longBreak')">长休息 15min</button>
+    </div>
+
+    <div class="timer-container">
+      <svg class="progress-ring" width="240" height="240">
+        <defs>
+          <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#FF8FAB" />
+            <stop offset="100%" stop-color="#FFB6C1" />
+          </linearGradient>
+        </defs>
+        <circle class="progress-ring-bg" cx="120" cy="120" r="112" />
+        <circle class="progress-ring-progress" cx="120" cy="120" r="112"
+                stroke-dasharray="703.72" stroke-dashoffset="0" />
+      </svg>
+      <div class="timer-center">
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-mode-label" id="modeLabel">专注</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-secondary" onclick="window.electronAPI.timerControl('reset')">重置</button>
+      <button class="btn btn-primary" id="startBtn" onclick="window.electronAPI.timerControl('start')">开始</button>
+      <button class="btn btn-secondary" onclick="window.electronAPI.timerControl('skip')">跳过</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-value" id="focusCount">0</div>
+        <div class="stat-label">今日番茄</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="focusTime">0min</div>
+        <div class="stat-label">专注时间</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const timerDisplay = document.getElementById('timerDisplay');
+    const modeLabel = document.getElementById('modeLabel');
+    const startBtn = document.getElementById('startBtn');
+    const progressRing = document.querySelector('.progress-ring-progress');
+    const focusCountEl = document.getElementById('focusCount');
+    const focusTimeEl = document.getElementById('focusTime');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+
+    const circumference = 2 * Math.PI * 112;
+
+    let currentData = {
+      time: '25:00',
+      seconds: 25 * 60,
+      totalSeconds: 25 * 60,
+      isRunning: false,
+      mode: 'focus',
+      focusCount: 0
+    };
+
+    function updateProgress(seconds, totalSeconds) {
+      const progress = seconds / totalSeconds;
+      const offset = circumference * (1 - progress);
+      progressRing.style.strokeDashoffset = offset;
+    }
+
+    function updateUI(data) {
+      currentData = data;
+      timerDisplay.textContent = data.time;
+      updateProgress(data.seconds, data.totalSeconds);
+
+      startBtn.textContent = data.isRunning ? '暂停' : '开始';
+      startBtn.onclick = () => window.electronAPI.timerControl(data.isRunning ? 'pause' : 'start');
+
+      focusCountEl.textContent = data.focusCount;
+      const minutes = Math.floor(data.totalFocusTime / 60);
+      focusTimeEl.textContent = minutes + 'min';
+
+      modeBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === data.mode);
+      });
+
+      const labels = { focus: '专注', shortBreak: '短休息', longBreak: '长休息' };
+      modeLabel.textContent = labels[data.mode];
+    }
+
+    window.electronAPI.onTimerUpdate((data) => {
+      updateUI(data);
+    });
+
+    window.electronAPI.onModeChanged((data) => {
+      modeLabel.textContent = data.label;
+    });
+
+    window.electronAPI.getTimerData().then(updateUI);
+  </script>
+</body>
+</html>
